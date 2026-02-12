@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enigma do Anfitrião</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link rel="icon" type="image/png" href="https://static.wikia.nocookie.net/ordemparanormal/images/e/e1/Energia.png/revision/latest/scale-to-width-down/1000?cb=20221031212916&path-prefix=pt-br">
+    <style>
+        :root {
+            --bg-color: #0a0a0a;
+            --panel-bg: #161616;
+            --text-main: #e0e0e0;
+            --accent: #D528EB;
+            --green: #4caf50;
+            --red: #f44336;
+            --border: #333;
+            --highlight: #E68C1F;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            color: var(--accent);
+            text-transform: uppercase;
+            text-shadow: 0 0 10px rgba(206, 85, 255, 0.4);
+            margin-bottom: 5px;
+            text-align: center;
+            font-size: 1.6rem;
+            line-height: 1.2;
+        }
+
+        /* --- Cronômetro --- */
+        #timer-display {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--highlight);
+            background: rgba(0, 0, 0, 0.5);
+            padding: 5px 15px;
+            border-radius: 4px;
+            border: 1px solid #444;
+            margin-bottom: 15px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .subtitle {
+            color: #888;
+            font-style: italic;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+
+        .main-container {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+            width: 100%;
+            max-width: 1200px;
+            align-items: center;
+        }
+
+        /* --- Painel do Jogo --- */
+        .game-panel {
+            width: 100%;
+            background: var(--panel-bg);
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+            padding: 0;
+            border: 1px solid var(--border);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .table-scroll-container {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            padding-bottom: 5px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            white-space: nowrap;
+        }
+
+        th,
+        td {
+            border: 1px solid var(--border);
+            padding: 12px;
+            text-align: center;
+            vertical-align: middle;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        /* Cabeçalho Topo */
+        thead th {
+            background: #202020;
+            color: var(--highlight);
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            letter-spacing: 1px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        /* Coluna Lateral Fixa (Atributos) */
+        thead th:first-child {
+            position: sticky;
+            left: 0;
+            z-index: 20;
+            background-color: #202020;
+            border-right: 2px solid #444;
+        }
+
+        tbody th {
+            position: sticky;
+            left: 0;
+            z-index: 15;
+            background-color: var(--panel-bg);
+            border-right: 2px solid #444;
+            color: var(--highlight);
+            font-size: 0.85rem;
+            box-shadow: 2px 0 5px rgba(0, 0, 0, 0.3);
+        }
+
+        /* --- SELECTS E DROPDOWNS --- */
+        select {
+            width: 100%;
+            min-width: 130px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            color: inherit;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+            font-family: inherit;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+
+        select option {
+            background-color: #1a1a1a;
+            color: #ffffff;
+            padding: 10px;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 8px rgba(206, 85, 255, 0.4);
+            background-color: #000000;
+            color: #ffffff !important;
+        }
+
+        option:disabled {
+            color: #555;
+            background: #111;
+            font-style: italic;
+        }
+
+        /* --- Painel de Pistas --- */
+        .clues-panel {
+            width: 100%;
+            background: var(--panel-bg);
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            max-height: 400px;
+        }
+
+        .clues-header {
+            background: var(--panel-bg);
+            padding: 15px 20px;
+            border-bottom: 1px solid #333;
+            z-index: 10;
+            border-radius: 5px 5px 0 0;
+            position: sticky;
+            top: 0;
+        }
+
+        .clues-header h3 {
+            margin: 0;
+            color: var(--highlight);
+            font-size: 1.1rem;
+        }
+
+        .clues-list-container {
+            padding: 15px 20px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #444 #111;
+        }
+
+        .clue-item {
+            padding: 12px;
+            margin-bottom: 10px;
+            border-left: 4px solid transparent;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 0 4px 4px 0;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+
+        .clue-item strong {
+            color: var(--highlight);
+            display: block;
+            margin-bottom: 4px;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+        }
+
+        .clue-item.correct {
+            border-left-color: var(--green);
+            color: #a5d6a7;
+            background: rgba(76, 175, 80, 0.1);
+            text-decoration: line-through;
+            opacity: 0.6;
+        }
+
+        .clue-item.wrong {
+            border-left-color: var(--red);
+            color: #ffcdd2;
+            background: rgba(244, 67, 54, 0.15);
+            font-weight: bold;
+        }
+
+        @media (min-width: 900px) {
+            .clues-panel {
+                max-height: none;
+            }
+
+            .clues-list-container {
+                overflow-y: visible;
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 15px;
+                padding-bottom: 25px;
+            }
+
+            .clue-item {
+                margin-bottom: 0;
+                height: 100%;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+            }
+        }
+
+        @media (max-width: 767px) {
+            body {
+                padding: 10px;
+            }
+
+            th,
+            td {
+                padding: 8px 5px;
+                font-size: 0.8rem;
+            }
+
+            select {
+                padding: 5px;
+                font-size: 0.75rem;
+                min-width: 90px;
+            }
+
+            .clues-panel {
+                max-height: 300px;
+            }
+        }
+
+        /* --- Barra de Status e Botões --- */
+        .status-bar {
+            padding: 12px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+            border-top: 1px solid var(--border);
+            background: #1a1a1a;
+        }
+
+        .status-error {
+            color: var(--red);
+            background: rgba(244, 67, 54, 0.05);
+        }
+
+        .status-ok {
+            color: var(--green);
+            background: rgba(76, 175, 80, 0.05);
+        }
+
+        .buttons-container {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            padding: 15px;
+            flex-wrap: wrap;
+        }
+
+        button.action-btn {
+            background: #333;
+            color: #fff;
+            border: 1px solid #555;
+            padding: 12px 20px;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: 0.3s;
+            font-size: 0.85rem;
+            border-radius: 4px;
+        }
+
+        button.action-btn:hover {
+            background: #444;
+            border-color: #888;
+        }
+
+        button.reset-full {
+            background: #5a1a1a;
+            border-color: #882222;
+        }
+
+        button.reset-full:hover {
+            background: #7a2222;
+        }
+
+        button.clear-fields {
+            background: #444;
+        }
+
+        button.clear-fields:hover {
+            background: #555;
+        }
+
+        .instructions-section {
+            width: 100%;
+            /* max-width: 800px; */
+            margin-top: 40px;
+            margin-bottom: 20px;
+            padding: 20px;
+            background: #111;
+            border: 1px solid #333;
+            border-radius: 8px;
+        }
+
+        .instructions-section h2 {
+            color: var(--accent);
+            border-bottom: 1px solid #444;
+            margin-top: 0;
+        }
+
+        .instructions-section p,
+        .instructions-section li {
+            color: #ccc;
+            font-size: 0.9rem;
+        }
+
+        .footer-disclaimer {
+            width: 100%;
+            /* max-width: 800px; */
+            margin-top: 50px;
+            margin-bottom: 20px;
+            padding: 20px 10px;
+            border-top: 1px solid var(--border);
+            /* Linha sutil para separar do conteúdo */
+            text-align: center;
+        }
+
+        .footer-disclaimer p {
+            color: #666;
+            /* Cor mais escura para não distrair */
+            font-size: 0.75rem;
+            /* Texto pequeno de nota de rodapé */
+            line-height: 1.6;
+            margin: 0;
+        }
+
+        .footer-disclaimer strong {
+            color: #888;
+        }
+
+        .footer-disclaimer .email {
+            font-style: italic;
+            opacity: 0.8;
+        }
+
+        .footer-disclaimer em {
+            color: var(--accent);
+            /* Um leve destaque no nome da franquia */
+            font-style: normal;
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .modal {
+            background: #1a1a1a;
+            border: 2px solid var(--accent);
+            padding: 30px;
+            text-align: center;
+            max-width: 100%;
+            width: 400px;
+            border-radius: 8px;
+            box-shadow: 0 0 50px rgba(206, 85, 255, 0.3);
+            animation: popIn 0.3s ease-out;
+        }
+
+        @keyframes popIn {
+            from {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .modal h2 {
+            color: var(--accent);
+            margin-top: 0;
+        }
+
+        .modal button {
+            background: var(--green);
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            margin-top: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Enigma do Anfitrião</h1>
+    <div id="timer-display">00:00</div>
+    <div class="subtitle">A Verdade é uma lâmina de dois gumes.</div>
+
+
+    <div class="main-container">
+
+
+        <div class="game-panel">
+            <div id="status-msg" class="status-bar">Aguardando dados...</div>
+            <div class="table-scroll-container">
+                <table id="game-grid">
+                    <thead>
+                        <tr>
+                            <th style="min-width: 110px;">Atributo</th>
+                            <th style="min-width: 100px;">Despensa Viva</th>
+                            <th style="min-width: 100px;">Banheiro Sujo</th>
+                            <th style="min-width: 100px;">Quarto Escuro</th>
+                            <th style="min-width: 100px;">Cozinha Invertida</th>
+                            <th style="min-width: 100px;">Sótão Sussurrante</th>
+                        </tr>
+                    </thead>
+                    <tbody id="grid-body"></tbody>
+                </table>
+            </div>
+
+
+            <div class="buttons-container">
+                <button class="action-btn clear-fields" onclick="clearAllFields()">Limpar Campos</button>
+                <button class="action-btn reset-full" onclick="resetGame()">Reiniciar Investigação</button>
+            </div>
+        </div>
+
+        <div class="clues-panel">
+            <div class="clues-header">
+                <h3>Dossiê de Pistas</h3>
+            </div>
+            <div class="clues-list-container" id="clues-container"></div>
+        </div>
+
+    </div>
+
+    <div class="instructions-section">
+        <h2>Como Jogar</h2>
+        <p>Bem-vindo à base, agente. O medo atingiu níveis críticos.</p>
+        <ul>
+            <li>Existem <strong>5 cômodos</strong> posicionados da esquerda para a direita respectivamente; Despensa Viva, Banheiro Sujo, Quarto Escuro, Cozinha Invertida e Sótão Sussurrante.</li>
+            <li>Cada cômodo contém 1 Agente, 1 Elemento, 1 Ritual, 1 Artefato e 1 valor de NEX (do agente).</li>
+            <li>Use as pistas para preencher a grade lógica. O sistema salvará seu progresso automaticamente.</li>
+            <li><strong>Atenção:</strong> Pistas com posicionamento "Esquerda/Direita" consideram a Despensa Viva
+                como a
+                extrema esquerda.</li>
+        </ul>
+    </div>
+
+    <footer class="footer-disclaimer">
+        <p>
+            Este é um projeto independente (fanmade) desenvolvido por <strong>Wermyson Pinheiro</strong>
+            (<span class="email">contato.wermyson@gmail.com</span>).
+            Este conteúdo não possui vínculo oficial com o universo de <em>Ordem Paranormal</em>
+            e destina-se exclusivamente ao entretenimento.
+        </p>
+    </footer>
+
+    <div class="modal-overlay" id="victory-modal">
+        <div class="modal">
+            <h2>CASO ENCERRADO!</h2>
+            <p><strong>Excelente trabalho, agente!</strong></p>
+            <p>Tempo de conclusão: <span id="final-time" style="color: var(--highlight);">00:00</span></p>
+            <p>Você compreendeu a Entidade e sobreviveu ao Caos.</p>
+            <button onclick="closeModal()">Concluir</button>
+        </div>
+    </div>
+
+    <script>
+        // --- Dados Atualizados ---
+        const data = {
+            names: ["Valda Parker", "Elena Fritz", "Carlos Kothe", "Jean Florence", "Padre Moretti"],
+            elements: ["Sangue", "Medo", "Conhecimento", "Morte", "Energia"],
+            rituals: ["Terceiro Olho", "Purgatório", "Teletransporte", "Lâmina do Medo", "Paradoxo"],
+            artifacts: ["Coração Pulsante", "Crânio Espiral", "Lanterna Reveladora", "Jaqueta de Veríssimo", "Tela do Pesadelo"],
+            nexs: ["15%", "25%", "40%", "65%", "99%"]
+        };
+
+        const attributes = [
+            { key: 'names', label: 'Nome' },
+            { key: 'elements', label: 'Elemento' },
+            { key: 'artifacts', label: 'Artefato' },
+            { key: 'rituals', label: 'Ritual' },
+            { key: 'nexs', label: 'NEX' }
+        ];
+
+        // Configuração de Cores por Elemento (Ajustado para legibilidade)
+        const elementColors = {
+            "Sangue": { bg: "#8a0b0b", text: "#ffffff" },
+            "Energia": { bg: "#7b1fa2", text: "#ffffff" },
+            "Conhecimento": { bg: "#fdd835", text: "#000000" },
+            "Morte": { bg: "#111111", text: "#ffffff" },
+            "Medo": { bg: "#f5f5f5", text: "#000000" },
+            "default": { bg: "#161616", text: "#e0e0e0" }
+        };
+
+        /// --- Lógica das Pistas Refinada ---
+        const cluesDef = [
+            {
+                id: 0,
+                title: "A Convergência de Fibonacci",
+                text: "O NEX de quem esta no Quarto Escuro é a soma exata dos NEXs dos dois agentes dos cômodos anteriores. Além disso, o Quarto Escuro não é ocupada por uma mulher.",
+                check: (g) => {
+                    const n1 = parseNEX(g[0].nexs);
+                    const n2 = parseNEX(g[1].nexs);
+                    const n3 = parseNEX(g[2].nexs);
+                    const s3Name = g[2].names;
+                    const women = ["Valda Parker", "Elena Fritz"];
+                    if (n1 && n2 && n3 && (n3 !== n1 + n2)) return -1;
+                    if (s3Name && women.includes(s3Name)) return -1;
+                    if (n1 && n2 && n3 && (n3 === n1 + n2)) return 1;
+                    return 0;
+                }
+            },
+            {
+                id: 1,
+                title: "O Isolamento de Florence",
+                text: "Jean Florence está em uma das extremidades. Ele possui o NEX que resta na lista.",
+                check: (g) => {
+                    const idx = g.findIndex(r => r.names === "Jean Florence");
+                    if (idx === -1) return 0;
+                    const isEdge = (idx === 0 || idx === 4);
+                    if (!isEdge) return -1;
+                    const filledNexCount = g.filter(r => r.nexs !== "").length;
+                    if (filledNexCount === 5) return 1;
+                    return 0;
+                }
+            },
+            {
+                id: 2,
+                title: "O Paradoxo do Sangue",
+                text: "O ritual Paradoxo ocorre no cômodo de Sangue, mas o praticante não é Carlos Kothe nem o portador da Jaqueta de Veríssimo.",
+                check: (g) => {
+                    const linkSangue = checkLink(g, 'rituals', 'Paradoxo', 'elements', 'Sangue');
+                    const notKothe = checkNotLink(g, 'rituals', 'Paradoxo', 'names', 'Carlos Kothe');
+                    const notJaqueta = checkNotLink(g, 'rituals', 'Paradoxo', 'artifacts', 'Jaqueta de Veríssimo');
+                    if (linkSangue === -1 || notKothe === -1 || notJaqueta === -1) return -1;
+                    if (linkSangue === 1) return 1;
+                    return 0;
+                }
+            },
+            {
+                id: 3,
+                title: "A Adjacência das Relíquias",
+                text: "A Tela do Pesadelo está imediatamente à esquerda do cômodo de Energia. O cômodo de Energia está imediatamente à esquerda da Jaqueta de Veríssimo.",
+                check: (g) => {
+                    const idxT = g.findIndex(r => r.artifacts === "Tela do Pesadelo");
+                    const idxE = g.findIndex(r => r.elements === "Energia");
+                    const idxJ = g.findIndex(r => r.artifacts === "Jaqueta de Veríssimo");
+
+                    if (idxT !== -1 && idxE !== -1 && idxE !== idxT + 1) return -1;
+                    if (idxE !== -1 && idxJ !== -1 && idxJ !== idxE + 1) return -1;
+                    if (idxT !== -1 && idxJ !== -1 && idxJ !== idxT + 2) return -1;
+
+                    if (idxT === 3 || idxT === 4) return -1;
+                    if (idxJ === 0 || idxJ === 1) return -1;
+                    if (idxE === 0 || idxE === 4) return -1;
+
+                    if (idxT !== -1 && idxE !== -1 && idxJ !== -1) return 1;
+                    return 0;
+                }
+            },
+            {
+                id: 4,
+                title: "A Sentença de Morte",
+                text: "O agente com 65% de NEX carrega a Tela do Pesadelo e está posicionado à direita do cômodo de Morte.",
+                check: (g) => {
+                    const link = checkLink(g, 'nexs', '65%', 'artifacts', 'Tela do Pesadelo');
+                    if (link === -1) return -1;
+                    let idxAgent = g.findIndex(r => r.nexs === '65%');
+                    if (idxAgent === -1) idxAgent = g.findIndex(r => r.artifacts === 'Tela do Pesadelo');
+                    const idxMorte = g.findIndex(r => r.elements === 'Morte');
+                    if (idxAgent === -1) return 0;
+                    if (idxMorte !== -1) {
+                        if (idxAgent <= idxMorte) return -1;
+                        if (link === 1) return 1;
+                        return 0;
+                    }
+                    if (idxAgent === 0) return -1;
+                    return 0;
+                }
+            },
+            {
+                id: 5,
+                title: "O Olhar Cruzado",
+                text: "O ritual Terceiro Olho está separado a exatamente um cômodo de distância do Crânio Espiral.",
+                check: (g) => {
+                    const idxEye = g.findIndex(r => r.rituals === 'Terceiro Olho');
+                    const idxSkull = g.findIndex(r => r.artifacts === 'Crânio Espiral');
+
+                    // Se um dos dois não estiver no tabuleiro, fica neutro (cinza)
+                    if (idxEye === -1 || idxSkull === -1) return 0;
+
+                    // "Separado por uma sala" significa que se um está na Despensa Viva (índice 0), 
+                    // o outro deve estar no Quarto Escuro (índice 2). Diferença de 2.
+                    const correctDistance = Math.abs(idxEye - idxSkull) === 2;
+
+                    return correctDistance ? 1 : -1;
+                }
+            },
+            {
+                id: 6,
+                title: "O Peso do Nome",
+                text: "Elena Fritz não está no cômodo de Morte. Seu NEX é menor que o de quem usa Teletransporte.",
+                check: (g) => {
+                    const idxElena = g.findIndex(r => r.names === 'Elena Fritz');
+                    const idxMorte = g.findIndex(r => r.elements === 'Morte');
+                    if (idxElena !== -1 && idxMorte !== -1 && idxElena === idxMorte) return -1;
+
+                    const idxTele = g.findIndex(r => r.rituals === 'Teletransporte');
+                    if (idxElena === -1 || idxTele === -1) return 0;
+
+                    const valElena = parseNEX(g[idxElena].nexs);
+                    const valTele = parseNEX(g[idxTele].nexs);
+
+                    if (!valElena || !valTele) return 0;
+                    return (valElena < valTele) ? 1 : -1;
+                }
+            },
+            {
+                id: 7,
+                title: "A Proximidade de Parker",
+                text: "Valda Parker está no Banheiro Sujo e seu cômodo faz fronteira com a do elemento Medo.",
+                check: (g) => {
+                    const valdaIdx = g.findIndex(r => r.names === 'Valda Parker');
+                    const medoIdx = g.findIndex(r => r.elements === 'Medo');
+                    if (valdaIdx === -1) return 0;
+                    if (valdaIdx !== 1) return -1;
+                    if (medoIdx !== -1) {
+                        if (medoIdx === 1 || medoIdx > 2) return -1;
+                        return 1;
+                    }
+                    return (g[0].elements !== "" && g[2].elements !== "") ? -1 : 0;
+                }
+            },
+            {
+                id: 8,
+                title: "O Ritual Proibido",
+                text: "A Lâmina do Medo exige 99% de NEX e a Jaqueta de Veríssimo, e não ocorre na Despensa Viva.",
+                check: (g) => {
+                    const idxRitual = g.findIndex(r => r.rituals === 'Lâmina do Medo');
+                    const idxArt = g.findIndex(r => r.artifacts === 'Jaqueta de Veríssimo');
+                    const idxNex = g.findIndex(r => r.nexs === '99%');
+                    if (idxRitual === 0 || idxArt === 0 || idxNex === 0) return -1;
+                    const linkNEX = checkLink(g, 'rituals', 'Lâmina do Medo', 'nexs', '99%');
+                    const linkArt = checkLink(g, 'rituals', 'Lâmina do Medo', 'artifacts', 'Jaqueta de Veríssimo');
+                    if (linkNEX === -1 || linkArt === -1) return -1;
+                    if (idxRitual !== -1 && linkNEX === 1 && linkArt === 1) return 1;
+                    return 0;
+                }
+            },
+            {
+                id: 9,
+                title: "A Negação do Padre",
+                text: "Padre Moretti não está no cômodo de Morte nem possui a Lanterna Reveladora.",
+                check: (g) => {
+                    const resM = checkNotLink(g, 'names', 'Padre Moretti', 'elements', 'Morte');
+                    const resL = checkNotLink(g, 'names', 'Padre Moretti', 'artifacts', 'Lanterna Reveladora');
+                    if (resM === -1 || resL === -1) return -1;
+                    return (g.findIndex(r => r.names === 'Padre Moretti') !== -1) ? 1 : 0;
+                }
+            },
+            {
+                id: 10,
+                title: "A Formação em Linha",
+                text: "Elena Fritz segura o Crânio Espiral e está entre a Tela do Pesadelo e a Jaqueta de Veríssimo.",
+                check: (g) => {
+                    const link = checkLink(g, 'names', 'Elena Fritz', 'artifacts', 'Crânio Espiral');
+                    if (link === -1) return -1;
+                    const idxE = g.findIndex(r => r.names === 'Elena Fritz');
+                    const idxT = g.findIndex(r => r.artifacts === 'Tela do Pesadelo');
+                    const idxJ = g.findIndex(r => r.artifacts === 'Jaqueta de Veríssimo');
+                    if (idxE === 0 || idxE === 4) return -1;
+                    if (idxE !== -1 && idxT !== -1 && idxJ !== -1) {
+                        const isBetween = (idxT < idxE && idxE < idxJ) || (idxJ < idxE && idxE < idxT);
+                        if (!isBetween) return -1;
+                        if (link === 1) return 1;
+                    }
+                    return 0;
+                }
+            }
+        ];
+
+        // --- Variáveis Globais ---
+        let timerInterval = null;
+        let secondsElapsed = 0;
+        let gameStarted = false;
+        let hasWon = false;
+        const STORAGE_KEY = 'enigma_ordem_v4_save';
+
+        // --- Inicialização ---
+        window.onload = () => {
+            buildGrid();
+            buildClues();
+            loadGame();
+        };
+
+        // --- Sistema de Salvamento ---
+        function saveGame() {
+            const gridState = getGridState();
+            const saveData = {
+                time: secondsElapsed,
+                grid: gridState,
+                started: gameStarted,
+                won: hasWon
+            };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+        }
+
+        function loadGame() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try {
+                    const data = JSON.parse(saved);
+
+                    // Restaura o grid
+                    if (data.grid) applyGridState(data.grid);
+
+                    // Restaura o tempo
+                    secondsElapsed = data.time || 0;
+                    updateTimerDisplay();
+
+                    // Lógica Crítica: Só retoma o timer se o save diz que o jogo estava rodando
+                    // e não foi finalizado (won).
+                    if (data.started && !data.won) {
+                        gameStarted = true;
+                        startTimer();
+                    } else {
+                        // Garante que fique parado se não tinha começado
+                        gameStarted = false;
+                        stopTimer();
+                    }
+
+                    // Atualiza visual (sem passar evento, para não iniciar o timer sem querer)
+                    handleInteraction(null);
+
+                } catch (e) {
+                    console.error("Erro ao carregar save", e);
+                }
+            }
+        }
+
+        function applyGridState(gridData) {
+            for (let i = 0; i < 5; i++) {
+                const room = gridData[i];
+                if (!room) continue;
+                for (const key in room) {
+                    const select = document.querySelector(`select[data-row="${key}"][data-col="${i}"]`);
+                    if (select) select.value = room[key];
+                }
+            }
+        }
+
+        // --- Cronômetro ---
+        function startTimer() {
+            if (!timerInterval) {
+                timerInterval = setInterval(() => {
+                    secondsElapsed++;
+                    updateTimerDisplay();
+                    saveGame();
+                }, 1000);
+            }
+        }
+
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(secondsElapsed / 60).toString().padStart(2, '0');
+            const secs = (secondsElapsed % 60).toString().padStart(2, '0');
+            document.getElementById('timer-display').textContent = `${mins}:${secs}`;
+        }
+
+        // --- Construção da Grade ---
+        function buildGrid() {
+            const tbody = document.getElementById('grid-body');
+            tbody.innerHTML = '';
+            attributes.forEach(attr => {
+                const tr = document.createElement('tr');
+                const th = document.createElement('th');
+                th.textContent = attr.label;
+                tr.appendChild(th);
+
+                for (let i = 0; i < 5; i++) {
+                    const td = document.createElement('td');
+                    td.dataset.colIndex = i;
+                    const select = document.createElement('select');
+                    select.dataset.row = attr.key;
+                    select.dataset.col = i;
+                    select.onchange = handleInteraction;
+                    const defOpt = document.createElement('option');
+                    defOpt.value = ""; defOpt.textContent = "-";
+                    select.appendChild(defOpt);
+                    data[attr.key].forEach(val => {
+                        const opt = document.createElement('option');
+                        opt.value = val; opt.textContent = val;
+                        select.appendChild(opt);
+                    });
+                    td.appendChild(select);
+                    tr.appendChild(td);
+                }
+                tbody.appendChild(tr);
+            });
+        }
+
+        function buildClues() {
+            const container = document.getElementById('clues-container');
+            container.innerHTML = '';
+            cluesDef.forEach((clue, idx) => {
+                const div = document.createElement('div');
+                div.className = 'clue-item';
+                div.id = `clue-${idx}`;
+                div.innerHTML = `<strong>${clue.title}</strong> ${clue.text}`;
+                container.appendChild(div);
+            });
+        }
+
+        // --- Lógica Principal ---
+        function handleInteraction(event) {
+            // Se o jogo não começou, não venceu ainda, e foi uma ação do usuário (event existe), inicia o timer
+            if (!gameStarted && !hasWon && event) {
+                gameStarted = true;
+                startTimer();
+            }
+
+            updateOptionAvailability();
+            updateColumnColors();
+            validateGame();
+
+            // Só salva se o jogo já tiver começado de fato
+            if (gameStarted) {
+                saveGame();
+            }
+        }
+
+        function updateOptionAvailability() {
+            attributes.forEach(attr => {
+                const key = attr.key;
+                const rowSelects = document.querySelectorAll(`select[data-row="${key}"]`);
+                const selectedValues = Array.from(rowSelects).map(s => s.value).filter(v => v !== "");
+                rowSelects.forEach(select => {
+                    const options = select.querySelectorAll('option');
+                    options.forEach(opt => {
+                        if (opt.value === "") return;
+                        if (selectedValues.includes(opt.value) && select.value !== opt.value) {
+                            opt.disabled = true;
+                        } else {
+                            opt.disabled = false;
+                        }
+                    });
+                });
+            });
+        }
+
+        function updateColumnColors() {
+            const grid = getGridState();
+            for (let i = 0; i < 5; i++) {
+                const elementValue = grid[i].elements;
+                const style = elementColors[elementValue] || elementColors['default'];
+                const cells = document.querySelectorAll(`td[data-col-index="${i}"]`);
+                cells.forEach(td => {
+                    td.style.backgroundColor = style.bg;
+                    td.style.color = style.text;
+                    const sel = td.querySelector('select');
+                    if (sel) sel.style.color = style.text;
+                });
+            }
+        }
+
+        function getGridState() {
+            const state = [];
+            for (let i = 0; i < 5; i++) {
+                let room = {};
+                attributes.forEach(attr => {
+                    const sel = document.querySelector(`select[data-row="${attr.key}"][data-col="${i}"]`);
+                    room[attr.key] = sel ? sel.value : "";
+                });
+                state.push(room);
+            }
+            return state;
+        }
+
+        function validateGame() {
+            const grid = getGridState();
+            let allCluesCorrect = true;
+            let gridFull = true;
+
+            grid.forEach(r => {
+                Object.values(r).forEach(v => {
+                    if (v === "") gridFull = false;
+                });
+            });
+
+            cluesDef.forEach((clue, idx) => {
+                const result = clue.check(grid);
+                const el = document.getElementById(`clue-${idx}`);
+                el.classList.remove('correct', 'wrong');
+                if (result === 1) el.classList.add('correct');
+                else if (result === -1) {
+                    el.classList.add('wrong');
+                    allCluesCorrect = false;
+                }
+                else allCluesCorrect = false;
+            });
+
+            const statusEl = document.getElementById('status-msg');
+            if (!gridFull) {
+                statusEl.textContent = "Continue a investigação...";
+                statusEl.className = "status-bar";
+            } else if (!allCluesCorrect) {
+                statusEl.textContent = "INCONSISTÊNCIAS DETECTADAS.";
+                statusEl.className = "status-bar status-error";
+            } else {
+                statusEl.textContent = "SOLUÇÃO VERIFICADA COM SUCESSO!";
+                statusEl.className = "status-bar status-ok";
+                triggerVictory();
+            }
+        }
+
+        // --- Helpers Lógicos ---
+        function parseNEX(val) {
+            if (!val) return null;
+            return parseInt(val.replace('%', ''));
+        }
+
+        function checkLink(g, kA, vA, kB, vB) {
+            const idxA = g.findIndex(r => r[kA] === vA);
+            const idxB = g.findIndex(r => r[kB] === vB);
+
+            if (idxA === -1 && idxB === -1) return 0;
+
+            // CONFLITO: Se ambos estão no mapa, mas em cômodos diferentes
+            if (idxA !== -1 && idxB !== -1 && idxA !== idxB) return -1;
+
+            // CONFLITO: Se o cômodo de um já tem um valor diferente atribuído ao outro
+            if (idxA !== -1 && g[idxA][kB] !== "" && g[idxA][kB] !== vB) return -1;
+            if (idxB !== -1 && g[idxB][kA] !== "" && g[idxB][kA] !== vA) return -1;
+
+            // SUCESSO: Ambos estão na mesma sala
+            return (idxA !== -1 && idxA === idxB) ? 1 : 0;
+        }
+
+        function checkNotLink(g, kA, vA, kB, vB) {
+            const idxA = g.findIndex(r => r[kA] === vA);
+            const idxB = g.findIndex(r => r[kB] === vB);
+
+            if (idxA === -1) return 0;
+
+            // CONFLITO: Foram colocados na mesma sala
+            if (idxB !== -1 && idxA === idxB) return -1;
+
+            // SUCESSO: O alvo (vB) está em outro cômodo OU o cômodo do agente (vA) já tem outro valor preenchido
+            if (idxB !== -1 && idxA !== idxB) return 1;
+            if (g[idxA][kB] !== "" && g[idxA][kB] !== vB) return 1;
+
+            return 0;
+        }
+
+        // --- Ações ---
+        function triggerVictory() {
+            if (hasWon) return;
+            hasWon = true;
+            stopTimer();
+            saveGame();
+            document.getElementById('final-time').textContent = document.getElementById('timer-display').textContent;
+            document.getElementById('victory-modal').style.display = 'flex';
+
+            let end = Date.now() + 3000;
+            (function frame() {
+                confetti({ particleCount: 5, angle: 60, spread: 55, origin: { x: 0 }, colors: ['#CE55FF', '#4caf50', '#ffffff'] });
+                confetti({ particleCount: 5, angle: 120, spread: 55, origin: { x: 1 }, colors: ['#CE55FF', '#4caf50', '#ffffff'] });
+                if (Date.now() < end) requestAnimationFrame(frame);
+            }());
+        }
+
+        function closeModal() {
+            document.getElementById('victory-modal').style.display = 'none';
+        }
+
+        function clearAllFields() {
+            if (confirm("Deseja limpar todos os campos?")) {
+                document.querySelectorAll('select').forEach(s => s.value = "");
+                handleInteraction();
+            }
+        }
+
+        function resetGame() {
+            if (confirm("ATENÇÃO: Isso apagará todo o progresso e reiniciará o tempo. Deseja continuar?")) {
+                // 1. Parar o loop do cronômetro para evitar salvamentos indesejados
+                stopTimer();
+
+                // 2. Limpar o Storage
+                localStorage.removeItem(STORAGE_KEY);
+
+                // 3. Resetar variáveis de estado
+                secondsElapsed = 0;
+                gameStarted = false;
+                hasWon = false;
+
+                // 4. Limpar visualmente os campos (Selects)
+                document.querySelectorAll('select').forEach(select => {
+                    select.value = "";
+                    select.disabled = false; // Reabilita opções
+                    // Restaura cor padrão (opcional, pois updateColumnColors fará isso)
+                    select.style.color = "";
+                });
+
+                // 5. Atualizar o display do tempo
+                updateTimerDisplay();
+
+                // 6. Limpar classes de feedback das pistas
+                document.querySelectorAll('.clue-item').forEach(item => {
+                    item.classList.remove('correct', 'wrong');
+                });
+
+                // 7. Esconder modal de vitória se estiver aberto
+                document.getElementById('victory-modal').style.display = 'none';
+
+                // 8. Recalcular estado do jogo (vai zerar cores e status)
+                handleInteraction();
+
+                // Mensagem de confirmação visual no status
+                const statusEl = document.getElementById('status-msg');
+                statusEl.textContent = "Tentativa Reiniciado. Aguardando dados...";
+                statusEl.className = "status-bar";
+            }
+        }
+    </script>
+</body>
+
+</html>
